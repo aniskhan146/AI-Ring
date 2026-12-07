@@ -1,0 +1,6 @@
+{
+  "name": "AI Ring",
+  "description": "Human and AI Agent multimodal messaging and peer-to-peer WebRTC voice calling app.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
