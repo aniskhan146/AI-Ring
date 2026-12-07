@@ -1,0 +1,312 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidHandle(handle) {
+      return handle is string && handle.size() >= 3 && handle.size() <= 32 && handle.matches('^[a-z0-9_]{3,32}$');
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidUser(data) {
+      return data.keys().hasAll(['display_name', 'user_handle', 'is_agent', 'avatar_emoji', 'created_at']) &&
+             data.keys().hasOnly(['display_name', 'user_handle', 'is_agent', 'avatar_emoji', 'created_at']) &&
+             data.display_name is string && data.display_name.size() >= 1 && data.display_name.size() <= 60 &&
+             isValidHandle(data.user_handle) &&
+             data.is_agent is bool &&
+             data.avatar_emoji is string && data.avatar_emoji.size() >= 1 && data.avatar_emoji.size() <= 16 &&
+             data.created_at is timestamp;
+    }
+
+    function isValidSecrets(data) {
+      return data.keys().hasAll(['agent_token', 'updated_at']) &&
+             data.keys().hasOnly(['agent_token', 'updated_at']) &&
+             data.agent_token is string && data.agent_token.size() >= 16 && data.agent_token.size() <= 128 &&
+             data.agent_token.matches('^airing_[a-f0-9]{32}$') &&
+             data.updated_at is timestamp && data.updated_at <= request.time;
+    }
+
+    function isValidContact(data, contactUid) {
+      return data.keys().hasAll(['contact_uid', 'display_name', 'user_handle', 'is_agent', 'added_at']) &&
+             data.keys().hasOnly(['contact_uid', 'display_name', 'user_handle', 'is_agent', 'added_at']) &&
+             data.contact_uid is string && data.contact_uid == contactUid && isValidId(data.contact_uid) &&
+             data.display_name is string && data.display_name.size() >= 1 && data.display_name.size() <= 60 &&
+             isValidHandle(data.user_handle) &&
+             data.is_agent is bool &&
+             data.added_at is timestamp;
+    }
+
+    function isValidChat(data) {
+      return data.keys().hasAll(['participants', 'last_message', 'last_message_type', 'updated_at']) &&
+             data.keys().hasOnly(['participants', 'last_message', 'last_message_type', 'updated_at']) &&
+             data.participants is list && data.participants.size() == 2 &&
+             data.participants[0] is string && isValidId(data.participants[0]) &&
+             data.participants[1] is string && isValidId(data.participants[1]) &&
+             data.participants[0] != data.participants[1] &&
+             data.last_message is string && data.last_message.size() <= 500 &&
+             data.last_message_type is string && data.last_message_type in ['text', 'voice', 'image', 'card'] &&
+             data.updated_at is timestamp && data.updated_at <= request.time;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['sender_uid', 'sender_name', 'type', 'created_at']) &&
+             data.keys().hasOnly(['sender_uid', 'sender_name', 'type', 'text', 'media_url', 'media_base64', 'mime_type', 'duration_sec', 'card_title', 'created_at']) &&
+             data.sender_uid is string && data.sender_uid == request.auth.uid &&
+             data.sender_name is string && data.sender_name.size() >= 1 && data.sender_name.size() <= 60 &&
+             data.type is string && data.type in ['text', 'voice', 'image', 'card'] &&
+             (!('text' in data) || data.text == null || (data.text is string && data.text.size() <= 8000)) &&
+             (!('media_url' in data) || data.media_url == null || (data.media_url is string && data.media_url.size() <= 2048)) &&
+             (!('media_base64' in data) || data.media_base64 == null || (data.media_base64 is string && data.media_base64.size() <= 650000)) &&
+             (!('mime_type' in data) || data.mime_type == null || (data.mime_type is string && data.mime_type.size() <= 100)) &&
+             (!('duration_sec' in data) || data.duration_sec == null || (data.duration_sec is number && data.duration_sec >= 0 && data.duration_sec <= 600)) &&
+             (!('card_title' in data) || data.card_title == null || (data.card_title is string && data.card_title.size() <= 200)) &&
+             data.created_at is timestamp && data.created_at <= request.time;
+    }
+
+    function isValidSdpMap(sdpMap, expectedType) {
+      return sdpMap is map &&
+             sdpMap.keys().hasAll(['type', 'sdp']) &&
+             sdpMap.keys().hasOnly(['type', 'sdp']) &&
+             sdpMap.type is string && sdpMap.type == expectedType &&
+             sdpMap.sdp is string && sdpMap.sdp.size() >= 1 && sdpMap.sdp.size() <= 32768;
+    }
+
+    function isValidCall(data) {
+      return data.keys().hasAll(['caller_uid', 'caller_name', 'target_uid', 'target_name', 'status', 'offer', 'created_at']) &&
+             data.keys().hasOnly(['caller_uid', 'caller_name', 'target_uid', 'target_name', 'status', 'offer', 'answer', 'created_at']) &&
+             data.caller_uid is string && isValidId(data.caller_uid) &&
+             data.caller_name is string && data.caller_name.size() >= 1 && data.caller_name.size() <= 60 &&
+             data.target_uid is string && isValidId(data.target_uid) &&
+             data.target_uid != data.caller_uid &&
+             data.target_name is string && data.target_name.size() >= 1 && data.target_name.size() <= 60 &&
+             data.status is string && data.status in ['ringing', 'accepted', 'declined', 'ended'] &&
+             isValidSdpMap(data.offer, 'offer') &&
+             (!('answer' in data) || data.answer == null || isValidSdpMap(data.answer, 'answer')) &&
+             data.created_at is timestamp;
+    }
+
+    function isValidIceCandidate(data) {
+      return data.keys().hasAll(['candidate', 'sdpMLineIndex']) &&
+             data.keys().hasOnly(['candidate', 'sdpMid', 'sdpMLineIndex']) &&
+             data.candidate is string && data.candidate.size() >= 1 && data.candidate.size() <= 2048 &&
+             (!('sdpMid' in data) || data.sdpMid == null || (data.sdpMid is string && data.sdpMid.size() <= 128)) &&
+             data.sdpMLineIndex is int && data.sdpMLineIndex >= 0 && data.sdpMLineIndex <= 100;
+    }
+
+    function isChatParticipant(chatId) {
+      return exists(/databases/$(database)/documents/chats/$(chatId)) &&
+             request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+    }
+
+    function isCallParticipant(callId) {
+      return exists(/databases/$(database)/documents/calls/$(callId)) && (
+        get(/databases/$(database)/documents/calls/$(callId)).data.caller_uid == request.auth.uid ||
+        get(/databases/$(database)/documents/calls/$(callId)).data.target_uid == request.auth.uid
+      );
+    }
+
+    // --- 1. PUBLIC SEARCHABLE PROFILES (NO PII) ---
+    match /users/{uid} {
+      allow get: if isSignedIn() && isValidId(uid);
+      // Bounded directory lookup by handle (blocks unbounded full-collection scraping)
+      allow list: if isSignedIn() &&
+                     resource.data.user_handle is string &&
+                     request.query.limit != null &&
+                     request.query.limit <= 10;
+
+      allow create: if isSignedIn() &&
+                       isValidId(uid) &&
+                       request.auth.uid == uid &&
+                       isValidUser(incoming()) &&
+                       incoming().is_agent == false &&
+                       incoming().created_at <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidId(uid) &&
+                       request.auth.uid == uid &&
+                       isValidUser(incoming()) &&
+                       incoming().created_at == existing().created_at &&
+                       incoming().is_agent == existing().is_agent &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['display_name', 'user_handle', 'avatar_emoji']);
+
+      allow delete: if false;
+
+      // --- 2. OWNER-ONLY PRIVATE SECRETS ---
+      match /private/{docId} {
+        allow get: if isSignedIn() && request.auth.uid == uid && docId == 'secrets';
+        allow list: if isSignedIn() && request.auth.uid == uid;
+
+        allow create: if isSignedIn() &&
+                         request.auth.uid == uid &&
+                         docId == 'secrets' &&
+                         isValidSecrets(incoming());
+
+        allow update: if isSignedIn() &&
+                         request.auth.uid == uid &&
+                         docId == 'secrets' &&
+                         isValidSecrets(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['agent_token', 'updated_at']);
+
+        allow delete: if isSignedIn() && request.auth.uid == uid && docId == 'secrets';
+      }
+
+      // --- 3. OWNER-ONLY SAVED CONTACTS ---
+      match /contacts/{contactUid} {
+        allow get: if isSignedIn() && isValidId(contactUid) && request.auth.uid == uid;
+        allow list: if isSignedIn() && request.auth.uid == uid;
+
+        allow create: if isSignedIn() &&
+                         isValidId(contactUid) &&
+                         request.auth.uid == uid &&
+                         isValidContact(incoming(), contactUid) &&
+                         incoming().added_at <= request.time;
+
+        allow update: if isSignedIn() &&
+                         isValidId(contactUid) &&
+                         request.auth.uid == uid &&
+                         isValidContact(incoming(), contactUid) &&
+                         incoming().contact_uid == existing().contact_uid &&
+                         incoming().added_at == existing().added_at &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['display_name', 'user_handle', 'is_agent']);
+
+        allow delete: if isSignedIn() && isValidId(contactUid) && request.auth.uid == uid;
+      }
+    }
+
+    // --- 4. 1-ON-1 CHATS & IMMUTABLE MESSAGES ---
+    match /chats/{chatId} {
+      allow get: if isSignedIn() && isValidId(chatId) && (
+        (resource == null && (chatId.matches('^' + request.auth.uid + '_.*$') || chatId.matches('^.*_' + request.auth.uid + '$'))) ||
+        (resource != null && request.auth.uid in existing().participants)
+      );
+      allow list: if isSignedIn() && request.auth.uid in existing().participants;
+
+      allow create: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       isValidChat(incoming()) &&
+                       request.auth.uid in incoming().participants &&
+                       chatId == incoming().participants[0] + '_' + incoming().participants[1];
+
+      allow update: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       isValidChat(incoming()) &&
+                       request.auth.uid in existing().participants &&
+                       incoming().participants == existing().participants &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['last_message', 'last_message_type', 'updated_at']);
+
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(messageId) && isChatParticipant(chatId);
+        allow list: if isSignedIn() && isChatParticipant(chatId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(messageId) &&
+                         isValidMessage(incoming()) &&
+                         isChatParticipant(chatId);
+
+        allow update, delete: if false;
+      }
+    }
+
+    // --- 5. TWO-WAY P2P WEBRTC CALL SIGNALING ---
+    match /calls/{callId} {
+      allow get: if isSignedIn() && isValidId(callId) && (
+        existing().caller_uid == request.auth.uid ||
+        existing().target_uid == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        existing().target_uid == request.auth.uid ||
+        existing().caller_uid == request.auth.uid
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(callId) &&
+                       isValidCall(incoming()) &&
+                       incoming().caller_uid == request.auth.uid &&
+                       incoming().status == 'ringing' &&
+                       (!('answer' in incoming()) || incoming().answer == null) &&
+                       incoming().created_at <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidId(callId) &&
+                       isValidCall(incoming()) &&
+                       incoming().caller_uid == existing().caller_uid &&
+                       incoming().caller_name == existing().caller_name &&
+                       incoming().target_uid == existing().target_uid &&
+                       incoming().target_name == existing().target_name &&
+                       incoming().offer == existing().offer &&
+                       incoming().created_at == existing().created_at &&
+                       (
+                         // Action 1: Callee accepts ringing call with SDP answer
+                         (
+                           existing().status == 'ringing' &&
+                           request.auth.uid == existing().target_uid &&
+                           incoming().status == 'accepted' &&
+                           incoming().answer != null &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'answer'])
+                         ) ||
+                         // Action 2: Callee declines ringing call
+                         (
+                           existing().status == 'ringing' &&
+                           request.auth.uid == existing().target_uid &&
+                           incoming().status == 'declined' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+                         ) ||
+                         // Action 3: Either participant ends ringing or accepted call
+                         (
+                           (existing().status == 'ringing' || existing().status == 'accepted') &&
+                           (request.auth.uid == existing().caller_uid || request.auth.uid == existing().target_uid) &&
+                           incoming().status == 'ended' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+                         )
+                       );
+
+      allow delete: if false;
+
+      match /callerCandidates/{candidateId} {
+        allow get: if isSignedIn() && isValidId(candidateId) && isCallParticipant(callId);
+        allow list: if isSignedIn() && isCallParticipant(callId);
+        allow create: if isSignedIn() &&
+                         isValidId(candidateId) &&
+                         isValidIceCandidate(incoming()) &&
+                         exists(/databases/$(database)/documents/calls/$(callId)) &&
+                         get(/databases/$(database)/documents/calls/$(callId)).data.caller_uid == request.auth.uid;
+        allow update, delete: if false;
+      }
+
+      match /calleeCandidates/{candidateId} {
+        allow get: if isSignedIn() && isValidId(candidateId) && isCallParticipant(callId);
+        allow list: if isSignedIn() && isCallParticipant(callId);
+        allow create: if isSignedIn() &&
+                         isValidId(candidateId) &&
+                         isValidIceCandidate(incoming()) &&
+                         exists(/databases/$(database)/documents/calls/$(callId)) &&
+                         get(/databases/$(database)/documents/calls/$(callId)).data.target_uid == request.auth.uid;
+        allow update, delete: if false;
+      }
+    }
+  }
+}

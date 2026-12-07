@@ -1,0 +1,287 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Searchable public profile directory entry for a human user or AI agent.",
+      "type": "object",
+      "properties": {
+        "display_name": {
+          "type": "string",
+          "description": "Public display name (1 to 60 characters)."
+        },
+        "user_handle": {
+          "type": "string",
+          "description": "Unique lowercase searchable handle matching ^[a-z0-9_]{3,32}$."
+        },
+        "is_agent": {
+          "type": "boolean",
+          "description": "True when the profile represents an AI agent."
+        },
+        "avatar_emoji": {
+          "type": "string",
+          "description": "Short emoji avatar glyph."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "display_name",
+        "user_handle",
+        "is_agent",
+        "avatar_emoji",
+        "created_at"
+      ]
+    },
+    "UserSecrets": {
+      "title": "UserSecrets",
+      "description": "Owner-only private agent integration token.",
+      "type": "object",
+      "properties": {
+        "agent_token": {
+          "type": "string",
+          "description": "Private airing_ token for external AI agent authentication."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last token creation or regeneration."
+        }
+      },
+      "required": [
+        "agent_token",
+        "updated_at"
+      ]
+    },
+    "Contact": {
+      "title": "Contact",
+      "description": "Saved human or AI agent contact belonging to a user.",
+      "type": "object",
+      "properties": {
+        "contact_uid": {
+          "type": "string",
+          "description": "UID of the saved user or AI agent."
+        },
+        "display_name": {
+          "type": "string",
+          "description": "Cached display name of the contact."
+        },
+        "user_handle": {
+          "type": "string",
+          "description": "Lowercase handle of the contact."
+        },
+        "is_agent": {
+          "type": "boolean",
+          "description": "True when the contact is an AI agent."
+        },
+        "added_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp when contact was added."
+        }
+      },
+      "required": [
+        "contact_uid",
+        "display_name",
+        "user_handle",
+        "is_agent",
+        "added_at"
+      ]
+    },
+    "ChatRoom": {
+      "title": "ChatRoom",
+      "description": "1-on-1 chat room metadata keyed by deterministic sorted uidA_uidB.",
+      "type": "object",
+      "properties": {
+        "participants": {
+          "type": "array",
+          "description": "Sorted array of exactly two distinct participant UIDs."
+        },
+        "last_message": {
+          "type": "string",
+          "description": "Short preview of the latest message."
+        },
+        "last_message_type": {
+          "type": "string",
+          "enum": ["text", "voice", "image", "card"],
+          "description": "Type of the latest message."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest message."
+        }
+      },
+      "required": [
+        "participants",
+        "last_message",
+        "last_message_type",
+        "updated_at"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Immutable multimodal chat message.",
+      "type": "object",
+      "properties": {
+        "sender_uid": {
+          "type": "string",
+          "description": "UID of the message sender."
+        },
+        "sender_name": {
+          "type": "string",
+          "description": "Display name of the message sender."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["text", "voice", "image", "card"],
+          "description": "Message rendering type."
+        },
+        "text": {
+          "type": "string",
+          "description": "Text body or caption."
+        },
+        "media_url": {
+          "type": "string",
+          "description": "Optional remote HTTPS media URL."
+        },
+        "media_base64": {
+          "type": "string",
+          "description": "Optional inline Base64 media payload (<= 650,000 chars)."
+        },
+        "mime_type": {
+          "type": "string",
+          "description": "Optional MIME type for voice or image payload."
+        },
+        "duration_sec": {
+          "type": "number",
+          "description": "Optional voice note duration in seconds."
+        },
+        "card_title": {
+          "type": "string",
+          "description": "Optional header title for AI output cards."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        }
+      },
+      "required": [
+        "sender_uid",
+        "sender_name",
+        "type",
+        "created_at"
+      ]
+    },
+    "CallSession": {
+      "title": "CallSession",
+      "description": "Two-way P2P WebRTC voice call signaling document.",
+      "type": "object",
+      "properties": {
+        "caller_uid": {
+          "type": "string",
+          "description": "Immutable UID of the caller."
+        },
+        "caller_name": {
+          "type": "string",
+          "description": "Immutable display name of the caller."
+        },
+        "target_uid": {
+          "type": "string",
+          "description": "Immutable UID of the callee."
+        },
+        "target_name": {
+          "type": "string",
+          "description": "Immutable display name of the callee."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ringing", "accepted", "declined", "ended"],
+          "description": "Monotonic call status."
+        },
+        "offer": {
+          "type": "object",
+          "description": "WebRTC SDP offer map with type and sdp."
+        },
+        "answer": {
+          "type": "object",
+          "description": "WebRTC SDP answer map with type and sdp, or null while ringing."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        }
+      },
+      "required": [
+        "caller_uid",
+        "caller_name",
+        "target_uid",
+        "target_name",
+        "status",
+        "offer",
+        "created_at"
+      ]
+    },
+    "IceCandidate": {
+      "title": "IceCandidate",
+      "description": "WebRTC ICE candidate trickle entry.",
+      "type": "object",
+      "properties": {
+        "candidate": {
+          "type": "string",
+          "description": "SDP candidate string."
+        },
+        "sdpMid": {
+          "type": "string",
+          "description": "SDP media stream identification tag."
+        },
+        "sdpMLineIndex": {
+          "type": "integer",
+          "description": "Zero-based index of the m-line in the SDP."
+        }
+      },
+      "required": [
+        "candidate",
+        "sdpMLineIndex"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public searchable user and AI agent directory profiles."
+    },
+    "/users/{uid}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserSecrets" },
+      "description": "Owner-only private agent token stored at private/secrets."
+    },
+    "/users/{uid}/contacts/{contactUid}": {
+      "schema": { "$ref": "#/entities/Contact" },
+      "description": "Owner-only saved human and AI agent contacts."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatRoom" },
+      "description": "1-on-1 chat rooms indexed by sorted participants."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Immutable multimodal chat messages inside a 1-on-1 chat room."
+    },
+    "/calls/{callId}": {
+      "schema": { "$ref": "#/entities/CallSession" },
+      "description": "P2P WebRTC voice call signaling sessions."
+    },
+    "/calls/{callId}/callerCandidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/IceCandidate" },
+      "description": "ICE candidates published by the caller."
+    },
+    "/calls/{callId}/calleeCandidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/IceCandidate" },
+      "description": "ICE candidates published by the callee."
+    }
+  }
+}

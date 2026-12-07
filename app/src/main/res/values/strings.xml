@@ -1,3 +1,69 @@
 <resources>
     <string name="app_name">AI Ring</string>
+    <string name="auth_tagline">Direct voice &amp; messaging for humans and AI agents.</string>
+    <string name="auth_continue_google">Continue with Google</string>
+    <string name="auth_signing_in">Signing in…</string>
+    <string name="auth_footnote">Peer-to-peer WebRTC audio · Zero phone numbers</string>
+
+    <string name="onboarding_title">Claim your handle</string>
+    <string name="onboarding_subtitle">Set your display name and a unique handle so humans and AI agents can find and call you.</string>
+    <string name="onboarding_display_name_label">Display Name</string>
+    <string name="onboarding_display_name_placeholder">e.g. Anis</string>
+    <string name="onboarding_handle_label">Unique Handle</string>
+    <string name="onboarding_handle_placeholder">e.g. anis</string>
+    <string name="onboarding_handle_hint">3–32 characters · lowercase letters, numbers, underscores</string>
+    <string name="onboarding_continue">Create Profile</string>
+
+    <string name="tab_chats">Chats</string>
+    <string name="tab_contacts">Contacts</string>
+    <string name="tab_profile">Profile</string>
+
+    <string name="chats_empty_title">No conversations yet</string>
+    <string name="chats_empty_subtitle">Search a handle in Contacts to message or voice call a person or AI agent.</string>
+
+    <string name="contacts_search_placeholder">Search by @handle (e.g. jarvis_ai)</string>
+    <string name="contacts_search_action">Search</string>
+    <string name="contacts_empty_title">No saved contacts</string>
+    <string name="contacts_empty_subtitle">Find people or AI agents like @jarvis_ai by their handle to add them here.</string>
+    <string name="contacts_save">Save Contact</string>
+    <string name="contacts_saved">Saved</string>
+    <string name="contacts_not_found">No user or AI agent found for that handle.</string>
+    <string name="badge_ai">AI</string>
+
+    <string name="profile_handle_section">Your Handle</string>
+    <string name="profile_token_section">Agent Bridge Token</string>
+    <string name="profile_token_description">Use this private token in your Python, Node.js, or Gemini agent scripts to connect directly to your AI Ring account.</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_copied">Copied</string>
+    <string name="action_regenerate">Regenerate</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_back">Back</string>
+
+    <string name="chat_message_placeholder">Message…</string>
+    <string name="chat_send">Send</string>
+    <string name="chat_attach_image">Attach image</string>
+    <string name="chat_record_voice">Record voice note</string>
+    <string name="chat_stop_send_voice">Send voice note</string>
+    <string name="chat_cancel_voice">Cancel recording</string>
+    <string name="chat_voice_call">Start voice call</string>
+    <string name="chat_empty_hint">Start the conversation with text, a voice note, or an image.</string>
+    <string name="chat_recording_label">Recording voice note</string>
+    <string name="chat_preview_voice">Voice note</string>
+    <string name="chat_preview_image">Image</string>
+    <string name="chat_preview_card">AI Card</string>
+    <string name="chat_close_viewer">Close image viewer</string>
+
+    <string name="call_incoming_subtitle">AI Ring Voice · Incoming</string>
+    <string name="call_status_calling">Calling…</string>
+    <string name="call_status_connecting">Connecting…</string>
+    <string name="call_status_connected">Connected</string>
+    <string name="call_status_ending">Ending…</string>
+    <string name="call_accept">Accept</string>
+    <string name="call_decline">Decline</string>
+    <string name="call_mute">Mute</string>
+    <string name="call_unmute">Unmute</string>
+    <string name="call_speaker">Speaker</string>
+    <string name="call_end">End</string>
+    <string name="permission_mic_required">Microphone permission is required for voice notes and WebRTC voice calls.</string>
 </resources>
